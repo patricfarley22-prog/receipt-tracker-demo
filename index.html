@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt Tracker Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        header h1 { font-size: 28px; margin-bottom: 5px; }
+        header p { opacity: 0.9; font-size: 14px; }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .summary-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .summary-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .summary-card .icon { font-size: 24px; margin-bottom: 5px; }
+        .summary-card .amount { font-size: 20px; font-weight: bold; color: #667eea; }
+        .summary-card .label { font-size: 12px; color: #666; }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .upload-area:hover { background: #f8f9ff; }
+        .upload-area .icon { font-size: 48px; margin-bottom: 10px; }
+        .upload-area p { color: #666; font-size: 14px; }
+        .upload-area input { display: none; }
+        
+        .result {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f7ff;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .result.show { display: block; }
+        .result h3 { color: #667eea; margin-bottom: 10px; }
+        .result-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #ddd; }
+        .result-row:last-child { border-bottom: none; }
+        .result-label { color: #666; }
+        .result-value { font-weight: bold; color: #333; }
+        
+        .receipts-list { margin-top: 20px; }
+        .receipts-list h3 { margin-bottom: 15px; color: #333; }
+        .receipt-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .receipt-item .store { font-weight: bold; color: #333; }
+        .receipt-item .amount { color: #e74c3c; font-weight: bold; }
+        .receipt-item .date { font-size: 12px; color: #999; }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .btn:hover { opacity: 0.9; }
+        
+        .demo-badge {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: #ff6b6b;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 480px) {
+            .container { padding: 10px; }
+            header h1 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-badge">DEMO</div>
+    
+    <div class="container">
+        <header>
+            <h1>🧾 Receipt Tracker</h1>
+            <p>Snap. Extract. Done.</p>
+        </header>
+        
+        <div class="summary-cards">
+            <div class="summary-card">
+                <div class="icon">📸</div>
+                <div class="amount" id="total-receipts">0</div>
+                <div class="label">Receipts</div>
+            </div>
+            <div class="summary-card">
+                <div class="icon">💰</div>
+                <div class="amount" id="total-spent">$0</div>
+                <div class="label">Tracked</div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="upload-area" onclick="document.getElementById('file-input').click()">
+                <div class="icon">📷</div>
+                <p>Tap to take photo or upload receipt</p>
+                <p style="font-size: 12px; color: #999; margin-top: 10px;">Works with any receipt photo</p>
+                <input type="file" id="file-input" accept="image/*" capture="environment" onchange="processReceipt(event)">
+            </div>
+            
+            <div class="result" id="result">
+                <h3>✅ Receipt Processed</h3>
+                <div class="result-row">
+                    <span class="result-label">Store:</span>
+                    <span class="result-value" id="store-name">-</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Date:</span>
+                    <span class="result-value" id="receipt-date">-</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Total:</span>
+                    <span class="result-value" id="receipt-total">-</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Category:</span>
+                    <span class="result-value" id="category">-</span>
+                </div>
+            </div>
+            
+            <div class="receipts-list" id="receipts-list" style="display: none;">
+                <h3>Recent Receipts</h3>
+                <div id="receipts-container"></div>
+            </div>
+        </div>
+        
+        <button class="btn" onclick="resetDemo()">🔄 Reset Demo</button>
+        
+    </div>
+    
+    <script>
+        // Sample receipt data for demo
+        const sampleReceipts = [
+            { store: 'Walmart', amount: 77.25, category: 'Auto', date: 'Apr 19' },
+            { store: 'WinCo Foods', amount: 121.77, category: 'Food', date: 'Apr 19' },
+            { store: 'QuickTrip', amount: 51.62, category: 'Gas', date: 'Apr 19' }
+        ];
+        
+        let receiptCount = 0;
+        let totalSpent = 0;
+        
+        function processReceipt(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // Simulate processing delay
+            const uploadArea = document.querySelector('.upload-area');
+            uploadArea.innerHTML = '<div style="padding: 20px;">⏳ Processing receipt...</div>';
+            
+            setTimeout(() => {
+                // Pick random sample receipt
+                const receipt = sampleReceipts[receiptCount % sampleReceipts.length];
+                receiptCount++;
+                totalSpent += receipt.amount;
+                
+                // Update counters
+                document.getElementById('total-receipts').textContent = receiptCount;
+                document.getElementById('total-spent').textContent = '$' + totalSpent.toFixed(2);
+                
+                // Show result
+                document.getElementById('store-name').textContent = receipt.store;
+                document.getElementById('receipt-date').textContent = receipt.date + ', 2026';
+                document.getElementById('receipt-total').textContent = '$' + receipt.amount.toFixed(2);
+                document.getElementById('category').textContent = receipt.category;
+                document.getElementById('result').classList.add('show');
+                
+                // Add to list
+                addReceiptToList(receipt);
+                
+                // Reset upload area
+                uploadArea.innerHTML = `
+                    <div class="icon">✅</div>
+                    <p>Receipt processed!</p>
+                    <p style="font-size: 12px; color: #999; margin-top: 10px;">Tap to add another</p>
+                    <input type="file" id="file-input" accept="image/*" capture="environment" onchange="processReceipt(event)">
+                `;
+                
+            }, 1500);
+        }
+        
+        function addReceiptToList(receipt) {
+            const container = document.getElementById('receipts-container');
+            const list = document.getElementById('receipts-list');
+            
+            const item = document.createElement('div');
+            item.className = 'receipt-item';
+            item.innerHTML = `
+                <div>
+                    <div class="store">${receipt.store}</div>
+                    <div class="date">${receipt.date} • ${receipt.category}</div>
+                </div>
+                <div class="amount">-$${receipt.amount.toFixed(2)}</div>
+            `;
+            
+            container.insertBefore(item, container.firstChild);
+            list.style.display = 'block';
+        }
+        
+        function resetDemo() {
+            receiptCount = 0;
+            totalSpent = 0;
+            document.getElementById('total-receipts').textContent = '0';
+            document.getElementById('total-spent').textContent = '$0';
+            document.getElementById('result').classList.remove('show');
+            document.getElementById('receipts-container').innerHTML = '';
+            document.getElementById('receipts-list').style.display = 'none';
+            
+            const uploadArea = document.querySelector('.upload-area');
+            uploadArea.innerHTML = `
+                <div class="icon">📷</div>
+                <p>Tap to take photo or upload receipt</p>
+                <p style="font-size: 12px; color: #999; margin-top: 10px;">Works with any receipt photo</p>
+                <input type="file" id="file-input" accept="image/*" capture="environment" onchange="processReceipt(event)">
+            `;
+        }
+    </script>
+</body>
+</html>
